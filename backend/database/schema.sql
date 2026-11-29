@@ -42,6 +42,7 @@ CREATE TABLE locations (
 -- 5. USERS (Base table para sa lahat ng uri ng user)
 CREATE TABLE users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
+    id_number VARCHAR(50) NOT NULL,
     department_id INT NULL,
     user_role VARCHAR(20) NOT NULL DEFAULT 'Member',
     first_name VARCHAR(50) NOT NULL,
@@ -50,7 +51,8 @@ CREATE TABLE users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_users_email UNIQUE (email),
     CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments (department_id) ON DELETE SET NULL,
-    CONSTRAINT chk_users_role CHECK (user_role IN ('Member', 'Admin', 'Faculty'))
+    CONSTRAINT chk_users_role CHECK (user_role IN ('Member', 'Admin', 'Faculty')),
+    CONSTRAINT uq_users_id_number UNIQUE(id_number)
 );
 
 -- 6. STUDENTS (Normalized: gumagamit na ng section_id foreign key)
