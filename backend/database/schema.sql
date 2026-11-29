@@ -42,7 +42,6 @@ CREATE TABLE locations (
 -- 5. USERS (Base table para sa lahat ng uri ng user)
 CREATE TABLE users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
-    id_number VARCHAR(50) NOT NULL,
     department_id INT NULL,
     user_role VARCHAR(20) NOT NULL DEFAULT 'Member',
     first_name VARCHAR(50) NOT NULL,
@@ -52,7 +51,6 @@ CREATE TABLE users (
     CONSTRAINT uq_users_email UNIQUE (email),
     CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments (department_id) ON DELETE SET NULL,
     CONSTRAINT chk_users_role CHECK (user_role IN ('Member', 'Admin', 'Faculty')),
-    CONSTRAINT uq_users_id_number UNIQUE(id_number)
 );
 
 -- 6. STUDENTS (Normalized: gumagamit na ng section_id foreign key)
@@ -84,9 +82,11 @@ CREATE TABLE faculties (
 CREATE TABLE admins (
     admin_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
+    id_number VARCHAR(50) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     CONSTRAINT uq_admins_user UNIQUE (user_id),
-    CONSTRAINT fk_admins_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+    CONSTRAINT fk_admins_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    CONSTRAINT uq_users_id_number UNIQUE(id_number)
 );
 
 -- 9. ALLOWED_ADMIN_NUMBERS 
