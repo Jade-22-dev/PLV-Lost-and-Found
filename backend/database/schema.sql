@@ -50,7 +50,7 @@ CREATE TABLE users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_users_email UNIQUE (email),
     CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments (department_id) ON DELETE SET NULL,
-    CONSTRAINT chk_users_role CHECK (user_role IN ('Member', 'Admin', 'Faculty')),
+    CONSTRAINT chk_users_role CHECK (user_role IN ('Member', 'Admin', 'Faculty'))
 );
 
 -- 6. STUDENTS (Normalized: gumagamit na ng section_id foreign key)
