@@ -6,6 +6,7 @@ import type {
 import type { createAdminData } from "./types/admin.type.js";
 import pool from "../../config/db.js";
 import { ResultSetHeader } from "mysql2";
+import AppError from "../../utils/AppError.js";
 
 const toUser = (row: userRow) => ({
   id: row.user_id,
@@ -59,6 +60,16 @@ export const create = async ({
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
+    // Claim the admin number first, atomically
+    const [claim] = await connection.execute<ResultSetHeader>(
+      "UPDATE allowed_admin_numbers SET is_registered = true WHERE admin_number = ? AND is_registered = false", [idNumbers]
+    );
+
+    if(claim.affectedRows !== 1 ) throw new AppError(
+      400,
+      "INVALID_ADMIN_NUMBER",
+      "INvalid or already registered admin number."
+    );
     // Insert into users
     const [userResult] = await connection.execute<ResultSetHeader>(
       "INSERT INTO users (department_id, user_role, first_name, last_name, email) VALUES(?, ?, ?, ?, ?)",
@@ -68,8 +79,8 @@ export const create = async ({
 
     // Insert into admin
     await connection.execute<ResultSetHeader>(
-      "INSERT INTO admins (user_id, password_hash) VALUES(?, ?)",
-      [userId, passwords],
+      "INSERT INTO admins (user_id, id_number, password_hash) VALUES(?, ?, ?)",
+      [userId, idNumbers, passwords],
     );
     // Update the allowed admin
     await connection.execute<ResultSetHeader>(
