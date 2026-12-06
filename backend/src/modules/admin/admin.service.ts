@@ -1,8 +1,5 @@
 import bcrypt from "bcrypt";
-import type {
-  registerAdminSchema,
-  loginAdminSchema,
-} from "../../schemas/admin.schema.js";
+import type { registerAdminSchema } from "../../schemas/admin.schema.js";
 import * as adminRepository from "./admin.repository.js";
 import AppError from "../../utils/AppError.js";
 
@@ -41,19 +38,4 @@ export const registerAd = async (data: registerAdminSchema) => {
   });
 
   return result;
-};
-
-export const loginAdmin = async (data: loginAdminSchema) => {
-  const adminId = await adminRepository.checkAndVerifyAdminNumbers(
-    data.idNumbers,
-    true,
-  );
-
-  if (!adminId)
-    throw new AppError(
-      400,
-      "INVALID_ADMIN_NUMBER",
-      "Invalid or already registered admin number.",
-    );
-  
 };
