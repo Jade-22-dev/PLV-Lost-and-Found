@@ -10,10 +10,3 @@ export const registerAdmin = async (req: Request, res: Response) => {
 
   res.status(201).json({ data: result });
 };
-
-export const loginAdmin = async(req:Request, res:Response) => {
-  const data = safeParse(AdminSchema.loginAdminSchema, req.body);
-  const result = await AdminService.loginAdmin(data.data);
-
-  res.status(200).json({data: result});
-};
