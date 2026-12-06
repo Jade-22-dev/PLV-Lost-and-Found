@@ -25,9 +25,9 @@ export const loginAdmin = async (data: loginAd) => {
     token,
     admin: {
       id: credentials.user_id,
-      department: credentials.departmentId,
+      department: credentials.department_id,
       first_name: credentials.first_name,
-      username: credentials.last_name,
+      last_name: credentials.last_name,
       email: credentials.email,
       role: credentials.user_role,
     },

@@ -12,7 +12,7 @@ export const authenticate = async (
     const header = req.headers.authorization;
 
     if (!header || !header.startsWith("Bearer "))
-      throw new AppError(401, "UNAUTHORIZE", "Authentication is required");
+      throw new AppError(401, "UNAUTHORIZED", "Authentication is required");
 
     const SECRET = process.env.JWT_SECRET;
     if (!SECRET) throw new Error("SECRET is not defined");
