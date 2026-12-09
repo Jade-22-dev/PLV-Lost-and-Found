@@ -1,6 +1,6 @@
 # IntegrITy — Campus Lost & Found System
 
-![Node.js](https://img.shields.io/badge/Node.js-20.19%2B-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
@@ -45,6 +45,7 @@
 - Request validation with Zod and a consistent error response format
 - Centralized error-handling and 404 middleware
 - Modular, feature-based project structure
+- Automated tests (Node's built-in test runner) for admin registration and login validation, and for the `safeParse` helper
 
 **Scaffolded (not usable yet)**
 
@@ -57,7 +58,7 @@
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | Node.js 20.19+ (ES Modules) |
+| Runtime | Node.js 22.18+ (ES Modules) |
 | Language | TypeScript 5.9 |
 | Backend framework | Express 5 |
 | Database | MySQL 8 with `mysql2` |
@@ -148,7 +149,7 @@ router.get("/me", authenticate, authorize("ADMIN"), getAdminProfile);
 
 ### Prerequisites
 
-- Node.js 20.19 or later (required by ESLint 10)
+- Node.js 22.18 or later (the `npm test` script relies on Node's default test discovery picking up `.test.ts` files, which needs 22.18+)
 - npm
 - MySQL 8.0.16 or later (earlier versions do not enforce the schema's `CHECK` constraints)
 
@@ -267,8 +268,7 @@ Run these commands from the `backend/` directory.
 | `npm run dev` | Start the development server with `tsx watch` (auto-restarts on changes) |
 | `npx tsc --noEmit` | Type-check the project without generating output files |
 | `npx eslint .` | Run ESLint |
-
-`npm test` is still a placeholder, and there is no production build or start script yet.
+| `npm test` | Run the automated tests with Node's built-in test runner (via `tsx`) |
 
 ## Project Structure
 
@@ -290,6 +290,8 @@ PLV-Lost-and-Found/
 │   │   │   └── notFound.ts           # 404 handler
 │   │   ├── modules/
 │   │   │   ├── admin/                # Admin registration
+│   │   │   │   ├── tests/
+│   │   │   │   │   └── admin.test.ts # Validation tests (admin login/register, safeParse)
 │   │   │   │   ├── types/
 │   │   │   │   │   └── admin.type.ts
 │   │   │   │   ├── admin.controller.ts
@@ -334,7 +336,7 @@ PLV-Lost-and-Found/
 
 | Location | Status |
 | --- | --- |
-| `modules/admin/` | Registration implemented and routed |
+| `modules/admin/` | Registration implemented and routed; validation tests in `tests/` |
 | `modules/auth/` | Admin login implemented and routed |
 | `modules/claims/`, `faculty/`, `foundItems/`, `items/`, `lostItems/`, `student/` | Empty placeholders |
 | `schemas/` | Admin schemas in use; member schemas defined but not used by any route yet |
@@ -573,7 +575,9 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 
 ### Quality and Documentation
 
-- [ ] Add automated tests
+- [x] Add automated tests for admin validation (schemas and `safeParse`)
+- [ ] Add integration tests for the API endpoints and the registration transaction
+- [ ] Add tests for the `auth` module and the middleware
 - [ ] Add production build and start scripts
 - [ ] Add deployment configuration
 - [ ] Expand the API reference as endpoints are completed
@@ -585,11 +589,11 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 - `authenticate` and `authorize` are implemented but not attached to any route yet. They will be applied when the other routes are added, so no endpoint is protected for now.
 - There are no refresh tokens, logout, or token revocation. A token stays valid until it expires (15 minutes by default).
 - `authenticate` does not re-check the database, so changes to a user's account or role do not affect an existing token until it expires.
+- Automated tests only cover admin input validation and `safeParse`. The service, repository, login flow, and middleware have no tests yet, and there is no production build or start script.
 - There is no rate limiting or lockout on the login endpoint.
 - The `claims`, `faculty`, `foundItems`, `items`, `lostItems`, and `student` module folders are empty.
 - Member schemas exist but are not connected to any route.
 - Cloudinary and Multer are installed or configured, but image upload is not implemented.
-- There are no automated tests, and no production build or start script.
 - The database schema is an initial version and may change. `locations`, `categories`, and `sections` have no seed data yet.
 - The frontend has not been started and is not part of this repository yet.
 
