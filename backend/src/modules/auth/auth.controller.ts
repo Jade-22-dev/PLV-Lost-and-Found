@@ -1,5 +1,5 @@
 import safeParse from "../../utils/safeParse.js";
-import { loginAdminSchema } from "../../schemas/admin.schema.js";
+import { loginAdminSchema } from "../admin/schemas/admin.schema.js";
 import * as login from "./auth.service.js";
 import { Request, Response } from "express";
 

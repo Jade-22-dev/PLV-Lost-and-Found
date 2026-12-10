@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   loginAdminSchema,
   registerAdminSchema,
-} from "../../../schemas/admin.schema.js";
+} from "../schemas/admin.schema.js";
 import safeParse from "../../../utils/safeParse.js";
 import AppError from "../../../utils/AppError.js";
 
@@ -112,7 +112,6 @@ describe("Admin login validation", () => {
     assert.equal(result.success, false);
   });
 });
-
 
 // SafeParse
 describe("safeParse", () => {

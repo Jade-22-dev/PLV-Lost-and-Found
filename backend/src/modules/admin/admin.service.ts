@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import type { registerAdminSchema } from "../../schemas/admin.schema.js";
+import type { registerAdminSchema } from "./schemas/admin.schema.js";
 import * as adminRepository from "./admin.repository.js";
 import AppError from "../../utils/AppError.js";
 

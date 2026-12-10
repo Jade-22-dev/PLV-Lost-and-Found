@@ -1,5 +1,5 @@
 import { RowDataPacket } from "mysql2";
-import { registerAdminSchema } from "../../../schemas/admin.schema.js";
+import { registerAdminSchema } from "../schemas/admin.schema.js";
 
 export type userRow = RowDataPacket & {
   user_id: number;
@@ -26,4 +26,3 @@ export type createAdminData = Omit<
   passwords: string;
   user_role: string;
 };
-
