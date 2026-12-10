@@ -1,5 +1,5 @@
 import { Response, Request } from "express";
-import * as AdminSchema from "../../schemas/admin.schema.js";
+import * as AdminSchema from "./schemas/admin.schema.js";
 import safeParse from "../../utils/safeParse.js";
 import * as AdminService from "./admin.service.js";
 
