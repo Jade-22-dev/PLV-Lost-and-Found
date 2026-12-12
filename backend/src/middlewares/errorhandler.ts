@@ -24,8 +24,8 @@ const errorHandler = (
   if (err.code === "ER_DUP_ENTRY") {
     return res.status(409).json({
       error: {
-        code: "EMAIL_TAKEN",
-        message: "Email is already taken",
+        code: "DUPLICATE_ENTRY",
+        message: "Email or ID number is already taken",
       },
     });
   }
@@ -39,6 +39,8 @@ const errorHandler = (
     });
   }
 
+  console.log(err)
+  
   return res.status(500).json({
     error: {
       code: "INTERNAL_ERROR",

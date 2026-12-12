@@ -13,7 +13,11 @@ export const userSchema = z.object({
     .min(2, "Last name must be at least 2 characters")
     .max(20, "Last name must be at most 20 characters"),
 
-  idNumbers: z.string().trim().max(8, "Id number must be at most 8 characters"),
+  idNumbers: z
+    .string()
+    .trim()
+    .min(7, "Id number must be at least 7 characters")
+    .max(8, "Id number must be at most 8 characters"),
 
   email: z
     .string()

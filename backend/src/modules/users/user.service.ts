@@ -1,0 +1,41 @@
+import AppError from "../../utils/AppError.js";
+import type { StudentSchema } from "./schemas/student.schema.js";
+import * as memberRepository from "./user.repository.js";
+
+export const studentService = async (data: StudentSchema) => {
+  const departmentId = await memberRepository.findDepartmentsById(
+    data.department,
+  );
+
+  if (!departmentId)
+    throw new AppError(400, "INVALID_DEPARTMENT", "Department ID not found");
+
+  const courseId = await memberRepository.findCourseById(
+    departmentId,
+    data.course,
+  );
+
+  if (!courseId)
+    throw new AppError(400, "INVALID_COURSE_CODE", "Invalid course code");
+
+  const sectionId = await memberRepository.findSectionById(
+    courseId,
+    data.section,
+  );
+
+  if (!sectionId) throw new AppError(400, "INVALID_SECTION", "Invalid Section");
+
+
+  const result = await memberRepository.createStudentRepository({
+    firstName: data.firstName,
+    surname: data.surname,
+    idNumbers: data.idNumbers,
+    email: data.email,
+    departmentId,
+    courseId,
+    sectionId,
+    user_role: "STUDENT",
+  });
+
+  return result;
+};
