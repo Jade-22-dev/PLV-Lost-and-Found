@@ -31,7 +31,7 @@ export const studentSchema = userSchema.extend({
     },
   ),
 
-  section: z.coerce.number().min(1, "Select valid section"),
+  section: z.string().min(1, "Select valid section"),
 });
 
 export type StudentSchema = z.infer<typeof studentSchema>;
