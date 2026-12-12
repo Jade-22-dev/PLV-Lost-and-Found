@@ -31,7 +31,11 @@ export const studentSchema = userSchema.extend({
     },
   ),
 
-  section: z.string().min(1, "Select valid section"),
+  section: z
+    .string()
+    .trim()
+    .min(3, "Section must be at least 3 characters")
+    .max(4, "Section must be at most 4 characters"),
 });
 
 export type StudentSchema = z.infer<typeof studentSchema>;
