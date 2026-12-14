@@ -10,10 +10,10 @@ import AppError from "../../utils/AppError.js";
 
 const toUser = (row: userRow) => ({
   id: row.user_id,
-  user_role: row.user_role,
-  firstname: row.first_name,
-  lastname: row.last_name,
-  create_at: row.created_at,
+  role: row.user_role,
+  firstName: row.first_name,
+  lastName: row.last_name,
+  createAt: row.created_at,
 });
 
 //Verify the admin id if exist
