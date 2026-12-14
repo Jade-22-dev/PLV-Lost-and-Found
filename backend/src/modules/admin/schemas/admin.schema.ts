@@ -40,13 +40,13 @@ export const registerAdminSchema = z.object({
   department,
   email,
   passwords,
-});
+}).strict();
 
 export const loginAdminSchema = z.object({
   email,
   idNumbers,
   passwords,
-});
+}).strict();
 
 export type registerAdminSchema = z.infer<typeof registerAdminSchema>;
 export type loginAdminSchema = z.infer<typeof loginAdminSchema>;

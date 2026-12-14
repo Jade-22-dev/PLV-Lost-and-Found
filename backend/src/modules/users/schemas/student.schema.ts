@@ -36,6 +36,6 @@ export const studentSchema = userSchema.extend({
     .trim()
     .min(3, "Section must be at least 3 characters")
     .max(4, "Section must be at most 4 characters"),
-});
+}).strict();
 
 export type StudentSchema = z.infer<typeof studentSchema>;
