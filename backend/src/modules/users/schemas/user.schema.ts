@@ -25,6 +25,10 @@ export const userSchema = z.object({
     .toLowerCase()
     .email("Invalid Email Address")
     .max(255, "Email must be at most 255 characters"),
+
+  department: z.enum(["CEIT", "COED", "CABA", "CAS", "CPAG"], {
+    message: "Please select a valid department",
+  }),
 });
 
 export type UserSchema = z.infer<typeof userSchema>;

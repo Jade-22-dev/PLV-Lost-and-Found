@@ -2,10 +2,6 @@ import { z } from "zod";
 import { userSchema } from "./user.schema.js";
 
 export const studentSchema = userSchema.extend({
-  department: z.enum(["CEIT", "COED", "CABA", "CAS", "CPAG"], {
-    message: "Please select a valid department",
-  }),
-
   course: z.enum(
     [
       "BSA",
