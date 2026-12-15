@@ -1,14 +1,12 @@
 import AppError from "../../utils/AppError.js";
+import { departmentIdValidatior } from "../../utils/validators/department.validator.js";
 import type { StudentSchema } from "./schemas/student.schema.js";
 import * as memberRepository from "./user.repository.js";
 
 export const studentService = async (data: StudentSchema) => {
-  const departmentId = await memberRepository.findDepartmentsById(
-    data.department,
+  const departmentId = departmentIdValidatior(
+    await memberRepository.findDepartmentsById(data.department),
   );
-
-  if (!departmentId)
-    throw new AppError(400, "INVALID_DEPARTMENT", "Department ID not found");
 
   const courseId = await memberRepository.findCourseById(
     departmentId,
@@ -24,7 +22,6 @@ export const studentService = async (data: StudentSchema) => {
   );
 
   if (!sectionId) throw new AppError(400, "INVALID_SECTION", "Invalid Section");
-
 
   const result = await memberRepository.createStudentRepository({
     firstName: data.firstName,
