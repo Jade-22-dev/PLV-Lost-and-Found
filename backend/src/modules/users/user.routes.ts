@@ -14,4 +14,11 @@ router.post(
   userController.registerStudent,
 );
 
+router.post(
+  "/faculties/register",
+  authenticate,
+  authorize(roles.ADMIN),
+  userController.registerFaculty,
+);
+
 export default router;

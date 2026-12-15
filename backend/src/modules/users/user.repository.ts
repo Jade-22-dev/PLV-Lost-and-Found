@@ -1,7 +1,12 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import pool from "../../config/db.js";
-import type { studentRegister, studentRow } from "./types/member.types.js";
-import { toStudent } from "./user.mapper.js";
+import type {
+  facultyRegister,
+  facultyRow,
+  studentRegister,
+  studentRow,
+} from "./types/member.types.js";
+import { toFaculty, toStudent } from "./user.mapper.js";
 
 export const findDepartmentsById = async (department: string) => {
   const [dep] = await pool.execute<RowDataPacket[]>(
@@ -42,6 +47,18 @@ const findById = async (userId: number) => {
   return result[0] ? toStudent(result[0]) : null;
 };
 
+const findFacultyById = async (userId: number) => {
+  const [result] = await pool.execute<facultyRow[]>(
+    `SELECT u.user_id, u.department_id, u.user_role, u.first_name, u.last_name, u.email, u.created_at, f.faculty_id, f.staff_type 
+    FROM users u
+    JOIN faculties f ON u.user_id = f.user_id
+    WHERE u.user_id = ?`,
+    [userId],
+  );
+
+  return result[0] ? toFaculty(result[0]) : null;
+};
+
 export const createStudentRepository = async ({
   firstName,
   surname,
@@ -80,3 +97,38 @@ export const createStudentRepository = async ({
   }
 };
 
+export const createFacultyRepository = async ({
+  firstName,
+  surname,
+  facultyNumber,
+  email,
+  departmentId,
+  staffType,
+  role,
+}: facultyRegister) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    //Insert into Users
+    const [userResult] = await connection.execute<ResultSetHeader>(
+      "INSERT INTO users (department_id, user_role, first_name, last_name, email) VALUES (?, ?, ?, ?, ?)",
+      [departmentId, role, firstName, surname, email],
+    );
+
+    const userId = userResult.insertId;
+
+    //Insert into faculties
+    await connection.execute<ResultSetHeader>(
+      "INSERT INTO faculties(faculty_id, user_id, staff_type) VALUES (?, ?, ?)",
+      [facultyNumber, userId, staffType],
+    );
+    await connection.commit();
+    return findFacultyById(userId);
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
