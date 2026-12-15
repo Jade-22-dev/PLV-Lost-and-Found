@@ -1,5 +1,6 @@
 import AppError from "../../utils/AppError.js";
 import { departmentIdValidatior } from "../../utils/validators/department.validator.js";
+import { FacultySchema } from "./schemas/faculty.schema.js";
 import type { StudentSchema } from "./schemas/student.schema.js";
 import * as memberRepository from "./user.repository.js";
 
@@ -32,6 +33,24 @@ export const studentService = async (data: StudentSchema) => {
     courseId,
     sectionId,
     user_role: "STUDENT",
+  });
+
+  return result;
+};
+
+export const facultyService = async (data: FacultySchema) => {
+  const departmentId = departmentIdValidatior(
+    await memberRepository.findDepartmentsById(data.department),
+  );
+
+  const result = memberRepository.createFacultyRepository({
+    firstName: data.firstName,
+    surname: data.surname,
+    facultyNumber: data.facultyNumber,
+    email: data.email,
+    departmentId,
+    staffType: data.staffType,
+    role: "FACULTY",
   });
 
   return result;

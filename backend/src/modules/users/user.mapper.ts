@@ -1,4 +1,4 @@
-import type { studentRow } from "./types/member.types.js";
+import type { facultyRow, studentRow } from "./types/member.types.js";
 
 export const toStudent = (row: studentRow) => ({
   id: row.user_id,
@@ -11,3 +11,25 @@ export const toStudent = (row: studentRow) => ({
   courseId: row.course_id,
   sectionId: row.section_id,
 });
+
+export const toFaculty = ({
+  user_id,
+  user_role,
+  first_name,
+  last_name,
+  email,
+  created_at,
+  faculty_id,
+  staff_type,
+}: facultyRow) => {
+  return {
+    id: user_id,
+    role: user_role,
+    firstName: first_name,
+    lastName: last_name,
+    email: email,
+    createdAt: created_at,
+    facultyId: faculty_id,
+    staffType: staff_type,
+  };
+};
