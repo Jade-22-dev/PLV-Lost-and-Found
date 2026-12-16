@@ -26,21 +26,21 @@ VALUES
 
 INSERT INTO students (user_id, student_number, course_id, section_id)
 VALUES
-(1, '23-00001', 1, 1),
-(2, '26-00002', 1, 2),
-(3, '26-00003', 2, 4),
-(4, '26-00004', 4, 10),
-(5, '26-00005', 5, 12),
-(6, '26-00006', 6, 14),
-(7, '26-00007', 10, 30),
-(8, '26-00008', 11, 32),
-(9, '26-00009', 12, 34),
-(10, '25-00010', 14, 40),
-(11, '25-00011', 15, 42),
-(12, '25-00012', 16, 44),
-(13, '24-00013', 17, 48),
-(14, '24-00014', 17, 49),
-(15, '24-00015', 17, 50);
+(1, '23-0001', 1, 1),
+(2, '26-0002', 1, 2),
+(3, '26-0003', 2, 4),
+(4, '26-0004', 4, 10),
+(5, '26-0005', 5, 12),
+(6, '26-0006', 6, 14),
+(7, '26-0007', 10, 30),
+(8, '26-0008', 11, 32),
+(9, '26-0009', 12, 34),
+(10, '25-0010', 14, 40),
+(11, '25-0011', 15, 42),
+(12, '25-0012', 16, 44),
+(13, '24-0013', 17, 48),
+(14, '24-0014', 17, 49),
+(15, '24-0015', 17, 50);
 
 
 
@@ -51,11 +51,11 @@ VALUES
 -- Insert into USERS
 INSERT INTO users (department_id, user_role, first_name, last_name, email)
 VALUES
-(1, 'Faculty', 'Roberto', 'Dela Cruz', 'roberto.delacruz@plv.edu.ph'),
-(2, 'Faculty', 'Maricel', 'Santiago', 'maricel.santiago@plv.edu.ph'),
-(3, 'Faculty', 'Antonio', 'Rivera', 'antonio.rivera@plv.edu.ph'),
-(4, 'Faculty', 'Patricia', 'Morales', 'patricia.morales@plv.edu.ph'),
-(5, 'Faculty', 'Eduardo', 'Aquino', 'eduardo.aquino@plv.edu.ph');
+(1, 'FACULTY', 'Roberto', 'Dela Cruz', 'roberto.delacruz@plv.edu.ph'),
+(2, 'FACULTY', 'Maricel', 'Santiago', 'maricel.santiago@plv.edu.ph'),
+(3, 'FACULTY', 'Antonio', 'Rivera', 'antonio.rivera@plv.edu.ph'),
+(4, 'FACULTY', 'Patricia', 'Morales', 'patricia.morales@plv.edu.ph'),
+(5, 'FACULTY', 'Eduardo', 'Aquino', 'eduardo.aquino@plv.edu.ph');
 
 
 -- Insert into FACULTIES
