@@ -9,7 +9,7 @@
 **IntegrITy** is a Campus Lost & Found System developed for Pamantasan ng Lungsod ng Valenzuela (PLV). It aims to give students, faculty, and administrators one centralized place to report lost items, log found items, and manage item claims.
 
 > [!NOTE]
-> **Project status: under active development.** The database schema, backend skeleton, **admin authentication and authorization**, and **admin-managed student registration** are in place. Three API endpoints are working: admin registration, admin login, and student registration (admin only). The `authenticate` and `authorize` middleware now protects the student registration route. The other backend modules (items, lost items, found items, claims) are empty placeholders, and faculty registration is only scaffolded. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.
+> **Project status: under active development.** The database schema, backend skeleton, **admin authentication and authorization**, and **admin-managed student and faculty registration** are in place. Four API endpoints are working: admin registration, admin login, student registration (admin only), and faculty registration (admin only). The `authenticate` and `authorize` middleware protects both member registration routes. The other backend modules (items, lost items, found items, claims) are empty placeholders. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.
 
 ## Table of Contents
 
@@ -37,21 +37,20 @@
 - Relational schema of 15 tables, with separate seed files for departments, courses, locations, and sample (dummy) data
 - Admin registration restricted to pre-approved admin numbers
 - Admin login using email, admin number, and password
-- Admin-only student registration (`POST /api/v1/member/students/register`), protected by `authenticate` and `authorize`
+- Admin-only student registration (`POST /api/v1/member/students/register`) and faculty registration (`POST /api/v1/member/faculties/register`), both protected by `authenticate` and `authorize`
 - Password hashing and verification with bcrypt (12 salt rounds)
 - JWT access tokens (HS256) with a configurable expiry
 - `authenticate` middleware that verifies the Bearer token and attaches `req.user`
 - `authorize` middleware for role-based access control (`ADMIN`, `FACULTY`, `STUDENT`)
 - `USER_ROLE` constants used for role checks on routes
-- Transactional registration: admin registration claims the admin number first, then creates the user and admin records; student registration creates the user and student records together. Both roll back on failure
-- Request validation with Zod and a consistent error response format
+- Transactional registration: admin registration claims the admin number first, then creates the user and admin records; student registration creates the user and student records together; faculty registration creates the user and faculty records together. All of them roll back on failure
+- Request validation with Zod (strict schemas that reject unknown fields) and a consistent error response format
 - Centralized error-handling and 404 middleware
 - Modular, feature-based project structure, with schemas, types, and tests kept inside each module
 - Automated tests (Node's built-in test runner) for admin registration and login validation, and for the `safeParse` helper
 
 **Scaffolded (not usable yet)**
 
-- Faculty schema (`modules/users/schemas/faculty.schema.ts`), not connected to any route
 - Cloudinary configuration and `multer` (installed, not wired into any feature)
 
 ## Tech Stack
@@ -89,7 +88,7 @@ Zod schemas, TypeScript types, and tests live inside the module that uses them (
 
 Errors are thrown as `AppError` instances and turned into JSON responses by the error-handling middleware. Express 5 forwards errors from async handlers automatically, so controllers do not need `try/catch`.
 
-The `admin` module (registration), the `auth` module (login), and the `users` module (student registration) follow this full flow so far.
+The `admin` module (registration), the `auth` module (login), and the `users` module (student and faculty registration) follow this full flow so far.
 
 ### Route Mounting
 
@@ -97,11 +96,11 @@ The `admin` module (registration), the `auth` module (login), and the `users` mo
 | --- | --- | --- |
 | `/api/v1/admin` | `modules/admin/admin.routes.ts` | Admin registration |
 | `/api/v1/auth` | `modules/auth/auth.routes.ts` | Login (admin only for now) |
-| `/api/v1/member` | `modules/users/user.routes.ts` | Member management (student registration for now) |
+| `/api/v1/member` | `modules/users/user.routes.ts` | Member management (student and faculty registration for now) |
 
 ## Authentication and Authorization
 
-Login currently supports **admins only**. Students and faculty cannot log in yet; student accounts are created by an admin.
+Login currently supports **admins only**. Students and faculty cannot log in yet; their accounts are created by an admin.
 
 ### Login Flow
 
@@ -136,7 +135,7 @@ Authorization: Bearer <token>
 | `authenticate` | `middlewares/authenticate.ts` | Reads the Bearer token, verifies it with `JWT_SECRET` (HS256 only), checks that `id` is a number and `role` is a valid role, then sets `req.user = { id, role }` |
 | `authorize(...roles)` | `middlewares/authorize.ts` | Allows the request only if `req.user.role` is one of the given roles. Otherwise it returns `403 FORBIDDEN` |
 
-`authorize` must run after `authenticate`. This is how the student registration route is protected today:
+`authorize` must run after `authenticate`. This is how the student registration route is protected today (the faculty registration route uses the same pair):
 
 ```ts
 import { authenticate } from "../../middlewares/authenticate.js";
@@ -242,13 +241,18 @@ curl -X POST http://localhost:5000/api/v1/auth/login \
   -d '{"email":"juan.delacruz@example.com","idNumbers":"ADMIN-0001","passwords":"StrongPass123"}'
 ```
 
-Copy the `token` from the login response and use it to register a student:
+Copy the `token` from the login response and use it to register a student and a faculty member:
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/member/students/register \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"firstName":"Juan","surname":"Luna","idNumbers":"26-00101","email":"juan.luna@student.plv.edu.ph","department":"CEIT","course":"BSIT","section":"2-1"}'
+  -d '{"firstName":"Juan","surname":"Luna","idNumbers":"26-0101","email":"juan.luna@student.plv.edu.ph","department":"CEIT","course":"BSIT","section":"2-1"}'
+
+curl -X POST http://localhost:5000/api/v1/member/faculties/register \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"firstName":"Maria","surname":"Lopez","facultyNumber":"FAC-0006","email":"maria.lopez@plv.edu.ph","department":"CEIT","staffType":"Academic"}'
 ```
 
 ## Environment Variables
@@ -352,22 +356,21 @@ PLV-Lost-and-Found/
 │   │   │   ├── foundItems/           # Placeholder (empty)
 │   │   │   ├── items/                # Placeholder (empty)
 │   │   │   ├── lostItems/            # Placeholder (empty)
-│   │   │   └── users/                # Member management (student registration)
+│   │   │   └── users/                # Member management (student and faculty registration)
 │   │   │       ├── schemas/
-│   │   │       │   ├── faculty.schema.ts # Defined, not used by any route yet
-│   │   │       │   ├── student.schema.ts
+│   │   │       │   ├── faculty.schema.ts # Faculty registration schema
+│   │   │       │   ├── student.schema.ts # Student registration schema
 │   │   │       │   └── user.schema.ts    # Fields shared by students and faculty
-│   │   │       ├── tests/            # Empty (no tests yet)
-│   │   │       ├── types/
-│   │   │       │   └── member.types.ts
 │   │   │       ├── user.controller.ts
-│   │   │       ├── user.mapper.ts    # Maps database rows to the API response
+│   │   │       ├── user.mapper.ts    # Maps student and faculty rows to the API response
 │   │   │       ├── user.repository.ts
 │   │   │       ├── user.routes.ts
 │   │   │       └── user.service.ts
 │   │   ├── types/
 │   │   │   └── express.d.ts          # Adds req.user to Express's Request type
 │   │   ├── utils/
+│   │   │   ├── validators/
+│   │   │   │   └── department.validator.ts # Throws INVALID_DEPARTMENT if the lookup found nothing
 │   │   │   ├── AppError.ts           # Custom error class
 │   │   │   ├── jwt.ts                # signToken helper
 │   │   │   └── safeParse.ts          # Zod parsing helper
@@ -388,10 +391,10 @@ PLV-Lost-and-Found/
 | --- | --- |
 | `modules/admin/` | Registration implemented and routed; validation tests in `tests/` |
 | `modules/auth/` | Admin login implemented and routed |
-| `modules/users/` | Student registration implemented and routed (admin only); faculty schema defined but not routed; `tests/` is empty |
+| `modules/users/` | Student and faculty registration implemented and routed (admin only); no tests yet |
 | `modules/claims/`, `foundItems/`, `items/`, `lostItems/` | Empty placeholders |
-| `middlewares/` | All four in use: `authenticate` and `authorize` protect the student registration route; the error handler and 404 handler are global |
-| `utils/` | `AppError`, `safeParse`, and `jwt` in use |
+| `middlewares/` | All four in use: `authenticate` and `authorize` protect both member registration routes; the error handler and 404 handler are global |
+| `utils/` | `AppError`, `safeParse`, `jwt`, and `validators/department.validator` in use |
 | `constants/` | `USER_ROLE` in use (imported by `user.routes.ts`) |
 | `config/` | `db.ts` in use; `cloudinary.ts` configured but not imported anywhere yet |
 
@@ -424,6 +427,7 @@ The schema defines 15 tables:
 - `students`, `faculties`, and `admins` each extend `users` one-to-one through a unique `user_id` foreign key.
 - `admins` stores the admin's `id_number` and `password_hash`. Admin login joins `users` and `admins` on `user_id`.
 - `students` stores a unique `student_number` and references both a course and a section. Sections belong to courses, and courses belong to departments. Students have no password column, so they cannot log in yet.
+- `faculties` uses the faculty number (for example, `FAC-0001`) as its primary key (`faculty_id`) and stores a `staff_type` (`Academic` or `Non-Academic`). Like students, faculty have no password column, so they cannot log in yet.
 - `allowed_admin_numbers` stores the pre-approved admin numbers. `is_registered` is set to true once an admin registers with that number.
 - `items` holds the common item information. `lost_items` and `found_items` hold report-specific details and link to an item, the reporting user, and a location. A `lost_items` row is unique per item.
 - `item_images` stores image URLs and Cloudinary public IDs, with an `is_primary` flag.
@@ -446,19 +450,21 @@ Notes:
 
 - `dummy.sql` uses fixed IDs (users 1 to 20, sections 1 to 50), so it expects an empty `users` table and an existing `sections` table with at least 50 rows.
 - `dummy.sql` does not include `ADMIN-0001`. Use one of its admin numbers (for example, `ADMIN-0002` for Maria Santos), or insert your own into `allowed_admin_numbers`.
+- The sample students use the `NN-NNNN` format and the sample faculty use the `FACULTY` role, both matching what the API validates and stores.
 - `categories` and `sections` are not seeded yet. Replace the sample admin numbers with real pre-approved numbers before real use.
 
 ## API Reference
 
 **Base URL:** `http://localhost:5000/api/v1` (with the default `PORT`)
 
-Requests and responses use JSON. Successful responses are wrapped in `{ "data": ... }`.
+Requests and responses use JSON. Successful responses are wrapped in `{ "data": ... }`. Request schemas are strict: a body with unknown fields is rejected with `400 VALIDATION_ERROR`.
 
 | Method | Endpoint | Description | Auth | Status |
 | --- | --- | --- | --- | --- |
 | `POST` | `/admin/register` | Register an admin account | Public | Available |
 | `POST` | `/auth/login` | Log in as an admin and receive a token | Public | Available |
 | `POST` | `/member/students/register` | Register a student account | Bearer token, `ADMIN` role | Available |
+| `POST` | `/member/faculties/register` | Register a faculty account | Bearer token, `ADMIN` role | Available |
 
 ### Register an Admin
 
@@ -494,13 +500,16 @@ Creates an admin account for a pre-approved admin number.
 {
   "data": {
     "id": 1,
-    "user_role": "ADMIN",
-    "firstname": "Juan",
-    "lastname": "Dela Cruz",
-    "create_at": "2026-12-06 12:00:00"
+    "role": "ADMIN",
+    "firstName": "Juan",
+    "lastName": "Dela Cruz",
+    "createAt": "2026-12-06 12:00:00"
   }
 }
 ```
+
+> [!NOTE]
+> This response names the timestamp `createAt`, while the student and faculty responses use `createdAt`.
 
 ### Log In as an Admin
 
@@ -570,7 +579,7 @@ Authorization: Bearer <admin token>
 {
   "firstName": "Juan",
   "surname": "Luna",
-  "idNumbers": "26-00101",
+  "idNumbers": "26-0101",
   "email": "juan.luna@student.plv.edu.ph",
   "department": "CEIT",
   "course": "BSIT",
@@ -582,7 +591,7 @@ Authorization: Bearer <admin token>
 | --- | --- |
 | `firstName` | String, trimmed, 2 to 20 characters |
 | `surname` | String, trimmed, 2 to 20 characters |
-| `idNumbers` | String, trimmed, 7 to 8 characters; saved as the student number and must be unique |
+| `idNumbers` | String, trimmed, must match `NN-NNNN` (two digits, a hyphen, four digits, for example `26-0101`); saved as the student number and must be unique |
 | `email` | Valid email, trimmed and lowercased, up to 255 characters; must be unique |
 | `department` | One of `CEIT`, `COED`, `CABA`, `CAS`, `CPAG` |
 | `course` | One of the 17 course codes in `courses.sql` (for example, `BSIT`, `BSA`, `BPA`); must belong to the selected department |
@@ -599,9 +608,60 @@ Authorization: Bearer <admin token>
     "lastName": "Luna",
     "email": "juan.luna@student.plv.edu.ph",
     "createdAt": "2026-12-12 10:00:00",
-    "studentNumber": "26-00101",
+    "studentNumber": "26-0101",
     "courseId": 1,
     "sectionId": 1
+  }
+}
+```
+
+### Register a Faculty Member
+
+`POST /api/v1/member/faculties/register`
+
+Creates a faculty account. Only a logged-in admin can call this endpoint. The faculty record is created without a password, so the faculty member cannot log in yet.
+
+**Headers**
+
+```http
+Authorization: Bearer <admin token>
+```
+
+**Request body**
+
+```json
+{
+  "firstName": "Maria",
+  "surname": "Lopez",
+  "facultyNumber": "FAC-0006",
+  "email": "maria.lopez@plv.edu.ph",
+  "department": "CEIT",
+  "staffType": "Academic"
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `firstName` | String, trimmed, 2 to 20 characters |
+| `surname` | String, trimmed, 2 to 20 characters |
+| `facultyNumber` | Must match `FAC-` followed by four digits (for example, `FAC-0006`); saved as the faculty ID and must be unique |
+| `email` | Valid email, trimmed and lowercased, up to 255 characters; must be unique |
+| `department` | One of `CEIT`, `COED`, `CABA`, `CAS`, `CPAG` |
+| `staffType` | `Academic` or `Non-Academic` |
+
+**Success response: `201 Created`**
+
+```json
+{
+  "data": {
+    "id": 22,
+    "role": "FACULTY",
+    "firstName": "Maria",
+    "lastName": "Lopez",
+    "email": "maria.lopez@plv.edu.ph",
+    "createdAt": "2026-12-15 10:30:00",
+    "facultyId": "FAC-0006",
+    "staffType": "Academic"
   }
 }
 ```
@@ -621,10 +681,9 @@ All errors use this shape:
 
 | Status | Code | When it happens |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | The request body fails schema validation |
+| 400 | `VALIDATION_ERROR` | The request body fails schema validation (including unknown fields) |
 | 400 | `INVALID_ADMIN_NUMBER` | The admin number is not pre-approved or is already registered |
-| 400 | `INVALID_DEPARTMENT_ID` | Admin registration: the department does not exist in the database |
-| 400 | `INVALID_DEPARTMENT` | Student registration: the department does not exist in the database |
+| 400 | `INVALID_DEPARTMENT` | Admin, student, or faculty registration: the department does not exist in the database |
 | 400 | `INVALID_COURSE_CODE` | Student registration: the course does not exist under the selected department |
 | 400 | `INVALID_SECTION` | Student registration: the section does not exist for the selected course |
 | 400 | `INVALID JSON` | The request body is not valid JSON |
@@ -634,10 +693,10 @@ All errors use this shape:
 | 401 | `TOKEN_EXPIRED` | The token has expired |
 | 403 | `FORBIDDEN` | The user's role is not allowed to access the route |
 | 404 | `ROUTE_NOT_FOUND` | The requested route does not exist |
-| 409 | `DUPLICATE_ENTRY` | A duplicate-entry database error occurred (for example, the email or ID number is already taken) |
+| 409 | `DUPLICATE_ENTRY` | A duplicate-entry database error occurred (for example, the email, student number, or faculty number is already taken) |
 | 500 | `INTERNAL_ERROR` | Unexpected server error (including a missing `JWT_SECRET`). The error is also logged to the server console |
 
-The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors come from the middleware, so only the student registration endpoint can return them for now.
+The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors come from the middleware, so only the student and faculty registration endpoints can return them for now.
 
 ## Roadmap
 
@@ -650,7 +709,7 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 - [x] Create the initial relational database schema
 - [x] Add centralized error handling and Zod validation helper
 - [x] Add authentication and authorization middleware (`authenticate`, `authorize`)
-- [x] Apply `authenticate` and `authorize` to the student registration route
+- [x] Apply `authenticate` and `authorize` to the student and faculty registration routes
 - [ ] Apply `authenticate` and `authorize` to the remaining routes as they are added
 
 ### Admin
@@ -663,8 +722,9 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 ### Authentication and Users
 
 - [x] Student registration (admin only)
+- [x] Faculty registration (admin only)
 - [ ] Student login
-- [ ] Faculty registration (schema is ready) and login
+- [ ] Faculty login
 - [ ] User profile endpoints
 - [ ] Refresh tokens or session handling
 
@@ -697,6 +757,7 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 - [x] Split seed data into separate files (`departments`, `courses`, `locations`, `dummy`)
 - [ ] Add seed data for `sections` and `categories`
 - [ ] Add validation tests for the student schema
+- [ ] Add validation tests for the faculty schema
 - [ ] Add integration tests for the API endpoints and the registration transactions
 - [ ] Add tests for the `auth` module and the middleware
 - [ ] Add production build and start scripts
@@ -705,12 +766,12 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 
 ## Known Limitations
 
-- The project is under active development. Only admin registration, admin login, and admin-only student registration are live.
-- Login works for admins only. Students and faculty cannot log in yet, and faculty registration is not connected to any route.
-- `authenticate` and `authorize` currently protect only the student registration route. Other routes will be protected as they are added.
+- The project is under active development. Only admin registration, admin login, and admin-only student and faculty registration are live.
+- Login works for admins only. Students and faculty cannot log in yet because their tables have no password column.
+- `authenticate` and `authorize` currently protect only the two member registration routes. Other routes will be protected as they are added.
 - There are no refresh tokens, logout, or token revocation. A token stays valid until it expires (15 minutes by default).
 - `authenticate` does not re-check the database, so changes to a user's account or role do not affect an existing token until it expires.
-- Automated tests only cover admin input validation and `safeParse`. The student schema, the services, repositories, login flow, and middleware have no tests yet.
+- Automated tests only cover admin input validation and `safeParse`. The student and faculty schemas, the services, repositories, login flow, and middleware have no tests yet.
 - There is no production build or start script. The `dist/` folder is compiled output from an earlier build and does not match the current source (for example, it still uses the old top-level `schemas/` folder). It is not produced by any npm script and should not be treated as up to date.
 - There is no rate limiting or lockout on the login endpoint.
 - The `claims`, `foundItems`, `items`, and `lostItems` module folders are empty.
@@ -728,10 +789,10 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 **Example commit messages**
 
 ```text
-feat(users): add admin-only student registration
+feat(users): add admin-only faculty registration
 feat(auth): add authenticate and authorize middleware
 fix(db): handle database connection errors
-docs(readme): document student registration and seed files
+docs(readme): document faculty registration and student number format
 refactor(backend): move schemas into their modules
 ```
 
