@@ -18,7 +18,7 @@ export const userSchema = z.object({
     .trim()
     .toLowerCase()
     .email("Invalid Email Address")
-    .max(255, "Email must be at most 255 characters"),
+    .regex(/\@plv\.edu\.ph$/, "Email must be user @plv.edu.ph domain"),
 
   department: z.enum(["CEIT", "COED", "CABA", "CAS", "CPAG"], {
     message: "Please select a valid department",
