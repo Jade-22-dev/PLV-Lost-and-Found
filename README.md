@@ -38,6 +38,7 @@
 - Admin registration restricted to pre-approved admin numbers
 - Admin login using email, admin number, and password
 - Admin-only student registration (`POST /api/v1/member/students/register`) and faculty registration (`POST /api/v1/member/faculties/register`), both protected by `authenticate` and `authorize`
+- Institutional email rule: registration and login emails must use the `@plv.edu.ph` domain, and admin numbers must follow the `ADMIN-NNNN` format
 - Password hashing and verification with bcrypt (12 salt rounds)
 - JWT access tokens (HS256) with a configurable expiry
 - `authenticate` middleware that verifies the Bearer token and attaches `req.user`
@@ -234,11 +235,11 @@ Register the admin, then log in:
 ```bash
 curl -X POST http://localhost:5000/api/v1/admin/register \
   -H "Content-Type: application/json" \
-  -d '{"firstName":"Juan","surname":"Dela Cruz","idNumbers":"ADMIN-0001","department":"CEIT","email":"juan.delacruz@example.com","passwords":"StrongPass123"}'
+  -d '{"firstName":"Juan","surname":"Dela Cruz","idNumbers":"ADMIN-0001","department":"CEIT","email":"juan.delacruz@plv.edu.ph","passwords":"StrongPass123"}'
 
 curl -X POST http://localhost:5000/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"juan.delacruz@example.com","idNumbers":"ADMIN-0001","passwords":"StrongPass123"}'
+  -d '{"email":"juan.delacruz@plv.edu.ph","idNumbers":"ADMIN-0001","passwords":"StrongPass123"}'
 ```
 
 Copy the `token` from the login response and use it to register a student and a faculty member:
@@ -247,7 +248,7 @@ Copy the `token` from the login response and use it to register a student and a 
 curl -X POST http://localhost:5000/api/v1/member/students/register \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"firstName":"Juan","surname":"Luna","idNumbers":"26-0101","email":"juan.luna@student.plv.edu.ph","department":"CEIT","course":"BSIT","section":"2-1"}'
+  -d '{"firstName":"Juan","surname":"Luna","idNumbers":"26-0101","email":"juan.luna@plv.edu.ph","department":"CEIT","course":"BSIT","section":"2-1"}'
 
 curl -X POST http://localhost:5000/api/v1/member/faculties/register \
   -H "Content-Type: application/json" \
@@ -361,6 +362,8 @@ PLV-Lost-and-Found/
 │   │   │       │   ├── faculty.schema.ts # Faculty registration schema
 │   │   │       │   ├── student.schema.ts # Student registration schema
 │   │   │       │   └── user.schema.ts    # Fields shared by students and faculty
+│   │   │       ├── types/
+│   │   │       │   └── member.types.ts
 │   │   │       ├── user.controller.ts
 │   │   │       ├── user.mapper.ts    # Maps student and faculty rows to the API response
 │   │   │       ├── user.repository.ts
@@ -450,7 +453,7 @@ Notes:
 
 - `dummy.sql` uses fixed IDs (users 1 to 20, sections 1 to 50), so it expects an empty `users` table and an existing `sections` table with at least 50 rows.
 - `dummy.sql` does not include `ADMIN-0001`. Use one of its admin numbers (for example, `ADMIN-0002` for Maria Santos), or insert your own into `allowed_admin_numbers`.
-- The sample students use the `NN-NNNN` format and the sample faculty use the `FACULTY` role, both matching what the API validates and stores.
+- The sample data matches what the API validates and stores: students use the `NN-NNNN` format, faculty use the `FACULTY` role, and all sample emails use the `@plv.edu.ph` domain.
 - `categories` and `sections` are not seeded yet. Replace the sample admin numbers with real pre-approved numbers before real use.
 
 ## API Reference
@@ -458,6 +461,8 @@ Notes:
 **Base URL:** `http://localhost:5000/api/v1` (with the default `PORT`)
 
 Requests and responses use JSON. Successful responses are wrapped in `{ "data": ... }`. Request schemas are strict: a body with unknown fields is rejected with `400 VALIDATION_ERROR`.
+
+All emails must use the `@plv.edu.ph` domain, for both registration and login.
 
 | Method | Endpoint | Description | Auth | Status |
 | --- | --- | --- | --- | --- |
@@ -480,7 +485,7 @@ Creates an admin account for a pre-approved admin number.
   "surname": "Dela Cruz",
   "idNumbers": "ADMIN-0001",
   "department": "CEIT",
-  "email": "juan.delacruz@example.com",
+  "email": "juan.delacruz@plv.edu.ph",
   "passwords": "StrongPass123"
 }
 ```
@@ -489,9 +494,9 @@ Creates an admin account for a pre-approved admin number.
 | --- | --- |
 | `firstName` | String, trimmed, 2 to 20 characters |
 | `surname` | String, trimmed, 2 to 20 characters |
-| `idNumbers` | String, trimmed, up to 11 characters; must exist in `allowed_admin_numbers` and not be registered yet |
+| `idNumbers` | String, trimmed, must match `ADMIN-NNNN` (for example, `ADMIN-0001`); must exist in `allowed_admin_numbers` and not be registered yet |
 | `department` | One of `CEIT`, `COED`, `CABA`, `CAS`, `CPAG` |
-| `email` | Valid email, trimmed and lowercased, up to 255 characters; must be unique |
+| `email` | Valid email, trimmed and lowercased, with the `@plv.edu.ph` domain; must be unique |
 | `passwords` | String, trimmed, 8 to 40 characters; stored as a bcrypt hash |
 
 **Success response: `201 Created`**
@@ -521,7 +526,7 @@ Verifies an admin's credentials and returns a JWT access token.
 
 ```json
 {
-  "email": "juan.delacruz@example.com",
+  "email": "juan.delacruz@plv.edu.ph",
   "idNumbers": "ADMIN-0001",
   "passwords": "StrongPass123"
 }
@@ -529,8 +534,8 @@ Verifies an admin's credentials and returns a JWT access token.
 
 | Field | Rules |
 | --- | --- |
-| `email` | Valid email, trimmed and lowercased, up to 255 characters |
-| `idNumbers` | String, trimmed, up to 11 characters; the admin number used at registration |
+| `email` | Valid email, trimmed and lowercased, with the `@plv.edu.ph` domain |
+| `idNumbers` | String, trimmed, must match `ADMIN-NNNN`; the admin number used at registration |
 | `passwords` | String, trimmed, 8 to 40 characters |
 
 **Success response: `200 OK`**
@@ -544,7 +549,7 @@ Verifies an admin's credentials and returns a JWT access token.
       "department": 1,
       "first_name": "Juan",
       "last_name": "Dela Cruz",
-      "email": "juan.delacruz@example.com",
+      "email": "juan.delacruz@plv.edu.ph",
       "role": "ADMIN"
     }
   }
@@ -580,7 +585,7 @@ Authorization: Bearer <admin token>
   "firstName": "Juan",
   "surname": "Luna",
   "idNumbers": "26-0101",
-  "email": "juan.luna@student.plv.edu.ph",
+  "email": "juan.luna@plv.edu.ph",
   "department": "CEIT",
   "course": "BSIT",
   "section": "2-1"
@@ -592,7 +597,7 @@ Authorization: Bearer <admin token>
 | `firstName` | String, trimmed, 2 to 20 characters |
 | `surname` | String, trimmed, 2 to 20 characters |
 | `idNumbers` | String, trimmed, must match `NN-NNNN` (two digits, a hyphen, four digits, for example `26-0101`); saved as the student number and must be unique |
-| `email` | Valid email, trimmed and lowercased, up to 255 characters; must be unique |
+| `email` | Valid email, trimmed and lowercased, with the `@plv.edu.ph` domain; must be unique |
 | `department` | One of `CEIT`, `COED`, `CABA`, `CAS`, `CPAG` |
 | `course` | One of the 17 course codes in `courses.sql` (for example, `BSIT`, `BSA`, `BPA`); must belong to the selected department |
 | `section` | String, trimmed, 3 to 4 characters; must exist in the `sections` table for the selected course |
@@ -606,7 +611,7 @@ Authorization: Bearer <admin token>
     "role": "STUDENT",
     "firstName": "Juan",
     "lastName": "Luna",
-    "email": "juan.luna@student.plv.edu.ph",
+    "email": "juan.luna@plv.edu.ph",
     "createdAt": "2026-12-12 10:00:00",
     "studentNumber": "26-0101",
     "courseId": 1,
@@ -645,7 +650,7 @@ Authorization: Bearer <admin token>
 | `firstName` | String, trimmed, 2 to 20 characters |
 | `surname` | String, trimmed, 2 to 20 characters |
 | `facultyNumber` | Must match `FAC-` followed by four digits (for example, `FAC-0006`); saved as the faculty ID and must be unique |
-| `email` | Valid email, trimmed and lowercased, up to 255 characters; must be unique |
+| `email` | Valid email, trimmed and lowercased, with the `@plv.edu.ph` domain; must be unique |
 | `department` | One of `CEIT`, `COED`, `CABA`, `CAS`, `CPAG` |
 | `staffType` | `Academic` or `Non-Academic` |
 
@@ -681,7 +686,7 @@ All errors use this shape:
 
 | Status | Code | When it happens |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | The request body fails schema validation (including unknown fields) |
+| 400 | `VALIDATION_ERROR` | The request body fails schema validation (including unknown fields, a wrong admin number format, or an email outside the `@plv.edu.ph` domain) |
 | 400 | `INVALID_ADMIN_NUMBER` | The admin number is not pre-approved or is already registered |
 | 400 | `INVALID_DEPARTMENT` | Admin, student, or faculty registration: the department does not exist in the database |
 | 400 | `INVALID_COURSE_CODE` | Student registration: the course does not exist under the selected department |
@@ -792,7 +797,7 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 feat(users): add admin-only faculty registration
 feat(auth): add authenticate and authorize middleware
 fix(db): handle database connection errors
-docs(readme): document faculty registration and student number format
+docs(readme): document @plv.edu.ph email rule and ADMIN-NNNN format
 refactor(backend): move schemas into their modules
 ```
 
