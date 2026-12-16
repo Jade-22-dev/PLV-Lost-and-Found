@@ -5,21 +5,21 @@
 -- Insert into USERS
 INSERT INTO users (department_id, user_role, first_name, last_name, email)
 VALUES
-(1, 'STUDENT', 'Mark', 'Santos', 'mark.santos@student.plv.edu.ph'),
-(1, 'STUDENT', 'Angela', 'Reyes', 'angela.reyes@student.plv.edu.ph'),
-(1, 'STUDENT', 'Joshua', 'Cruz', 'joshua.cruz@student.plv.edu.ph'),
-(2, 'STUDENT', 'Sofia', 'Garcia', 'sofia.garcia@student.plv.edu.ph'),
-(2, 'STUDENT', 'Daniel', 'Mendoza', 'daniel.mendoza@student.plv.edu.ph'),
-(2, 'STUDENT', 'Isabella', 'Torres', 'isabella.torres@student.plv.edu.ph'),
-(3, 'STUDENT', 'Nathan', 'Flores', 'nathan.flores@student.plv.edu.ph'),
-(3, 'STUDENT', 'Camille', 'Ramos', 'camille.ramos@student.plv.edu.ph'),
-(3, 'STUDENT', 'Gabriel', 'Aquino', 'gabriel.aquino@student.plv.edu.ph'),
-(4, 'STUDENT', 'Nicole', 'Castro', 'nicole.castro@student.plv.edu.ph'),
-(4, 'STUDENT', 'Adrian', 'Bautista', 'adrian.bautista@student.plv.edu.ph'),
-(4, 'STUDENT', 'Chloe', 'Villanueva', 'chloe.villanueva@student.plv.edu.ph'),
-(5, 'STUDENT', 'Ethan', 'Navarro', 'ethan.navarro@student.plv.edu.ph'),
-(5, 'STUDENT', 'Mia', 'Domingo', 'mia.domingo@student.plv.edu.ph'),
-(5, 'STUDENT', 'Liam', 'Fernandez', 'liam.fernandez@student.plv.edu.ph');
+(1, 'STUDENT', 'Mark', 'Santos', 'mark.santos@plv.edu.ph'),
+(1, 'STUDENT', 'Angela', 'Reyes', 'angela.reyes@plv.edu.ph'),
+(1, 'STUDENT', 'Joshua', 'Cruz', 'joshua.cruz@plv.edu.ph'),
+(2, 'STUDENT', 'Sofia', 'Garcia', 'sofia.garcia@plv.edu.ph'),
+(2, 'STUDENT', 'Daniel', 'Mendoza', 'daniel.mendoza@plv.edu.ph'),
+(2, 'STUDENT', 'Isabella', 'Torres', 'isabella.torres@plv.edu.ph'),
+(3, 'STUDENT', 'Nathan', 'Flores', 'nathan.flores@plv.edu.ph'),
+(3, 'STUDENT', 'Camille', 'Ramos', 'camille.ramos@plv.edu.ph'),
+(3, 'STUDENT', 'Gabriel', 'Aquino', 'gabriel.aquino@plv.edu.ph'),
+(4, 'STUDENT', 'Nicole', 'Castro', 'nicole.castro@plv.edu.ph'),
+(4, 'STUDENT', 'Adrian', 'Bautista', 'adrian.bautista@plv.edu.ph'),
+(4, 'STUDENT', 'Chloe', 'Villanueva', 'chloe.villanueva@plv.edu.ph'),
+(5, 'STUDENT', 'Ethan', 'Navarro', 'ethan.navarro@plv.edu.ph'),
+(5, 'STUDENT', 'Mia', 'Domingo', 'mia.domingo@plv.edu.ph'),
+(5, 'STUDENT', 'Liam', 'Fernandez', 'liam.fernandez@plv.edu.ph');
 
 
 -- Insert into STUDENTS
