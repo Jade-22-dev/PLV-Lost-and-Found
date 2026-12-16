@@ -13,7 +13,7 @@ const validRegistration = {
   surname: "Dela Cruz",
   idNumbers: "ADMIN-0001",
   department: "CEIT",
-  email: "Juan.DelaCruz@Example.com",
+  email: "Juan.DelaCruz@plv.edu.ph",
   passwords: "StrongPass123",
 };
 
@@ -24,7 +24,7 @@ describe("Admin registration validation", () => {
 
     assert.equal(result.success, true);
     if (result.success) {
-      assert.equal(result.data.email, "juan.delacruz@example.com");
+      assert.equal(result.data.email, "juan.delacruz@plv.edu.ph");
       assert.equal(result.data.department, "CEIT");
     }
   });
@@ -96,7 +96,7 @@ describe("Admin registration validation", () => {
 describe("Admin login validation", () => {
   it("accepts valid login credentials", () => {
     const result = loginAdminSchema.safeParse({
-      email: "Admin@Example.com",
+      email: "Admin@plv.edu.ph",
       idNumbers: "ADMIN-0001",
       passwords: "StrongPass123",
     });
@@ -106,7 +106,7 @@ describe("Admin login validation", () => {
 
   it("rejects login input with missing credentials", () => {
     const result = loginAdminSchema.safeParse({
-      email: "admin@example.com",
+      email: "admin@plv.edu.ph",
     });
 
     assert.equal(result.success, false);
