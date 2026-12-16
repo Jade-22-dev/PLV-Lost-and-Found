@@ -15,7 +15,7 @@ const surname = z
 const idNumbers = z
   .string()
   .trim()
-  .max(11, "Id number must be at most 8 characters");
+  .regex(/^ADMIN-\d{4}$/);
 
 const department = z.enum(["CEIT", "COED", "CABA", "CAS", "CPAG"], {
   message: "Please select a valid department",
@@ -25,7 +25,7 @@ const email = z
   .trim()
   .toLowerCase()
   .email("Invalid Email Address")
-  .max(255, "Email must be at most 255 characters");
+  .regex(/\@plv\.edu\.ph$/, "Email must be use @plv.edu.ph domain");
 
 const passwords = z
   .string()
@@ -33,20 +33,24 @@ const passwords = z
   .min(8, "Passwords must be at least 8 characters")
   .max(40, "Passwords must be at most 40 characters");
 
-export const registerAdminSchema = z.object({
-  firstName,
-  surname,
-  idNumbers,
-  department,
-  email,
-  passwords,
-}).strict();
+export const registerAdminSchema = z
+  .object({
+    firstName,
+    surname,
+    idNumbers,
+    department,
+    email,
+    passwords,
+  })
+  .strict();
 
-export const loginAdminSchema = z.object({
-  email,
-  idNumbers,
-  passwords,
-}).strict();
+export const loginAdminSchema = z
+  .object({
+    email,
+    idNumbers,
+    passwords,
+  })
+  .strict();
 
 export type registerAdminSchema = z.infer<typeof registerAdminSchema>;
 export type loginAdminSchema = z.infer<typeof loginAdminSchema>;
