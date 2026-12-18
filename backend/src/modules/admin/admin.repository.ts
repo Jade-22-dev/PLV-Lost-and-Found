@@ -1,6 +1,6 @@
 import type {
   allowedAdminNumberRow,
-  userRow,
+  adminRow,
   departmentRow,
 } from "./types/admin.type.js";
 import type { createAdminData } from "./types/admin.type.js";
@@ -8,11 +8,12 @@ import pool from "../../config/db.js";
 import { ResultSetHeader } from "mysql2";
 import AppError from "../../utils/AppError.js";
 
-const toUser = (row: userRow) => ({
+const toAdmin = (row: adminRow) => ({
   id: row.user_id,
   role: row.user_role,
   firstName: row.first_name,
   lastName: row.last_name,
+  email: row.email,
   createAt: row.created_at,
 });
 
@@ -39,13 +40,13 @@ export const findDepartmentsById = async (department: string) => {
 };
 
 //Get the inserted admin
-const findByid = async (userId: number) => {
-  const [result] = await pool.execute<userRow[]>(
+export const findByid = async (userId: number) => {
+  const [result] = await pool.execute<adminRow[]>(
     "SELECT * FROM users WHERE user_id = ?",
     [userId],
   );
 
-  return result[0] ? toUser(result[0]) : null;
+  return result[0] ? toAdmin(result[0]) : null;
 };
 
 export const create = async ({

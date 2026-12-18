@@ -1,11 +1,12 @@
 import { RowDataPacket } from "mysql2";
 import { registerAdminSchema } from "../schemas/admin.schema.js";
 
-export type userRow = RowDataPacket & {
+export type adminRow = RowDataPacket & {
   user_id: number;
   first_name: string;
   user_role: string;
   last_name: string;
+  email: string
   created_at: string;
 };
 
