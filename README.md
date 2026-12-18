@@ -9,7 +9,7 @@
 **IntegrITy** is a Campus Lost & Found System developed for Pamantasan ng Lungsod ng Valenzuela (PLV). It aims to give students, faculty, and administrators one centralized place to report lost items, log found items, and manage item claims.
 
 > [!NOTE]
-> **Project status: under active development.** The database schema, backend skeleton, **admin authentication and authorization**, and **admin-managed student and faculty registration** are in place. Four API endpoints are working: admin registration, admin login, student registration (admin only), and faculty registration (admin only). The `authenticate` and `authorize` middleware protects both member registration routes. The other backend modules (items, lost items, found items, claims) are empty placeholders. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.
+> **Project status: under active development.** The database schema, backend skeleton, **admin authentication and authorization**, and **admin-managed student and faculty registration** are in place. Five API endpoints are working: admin registration, admin login, admin profile (`/me`), student registration (admin only), and faculty registration (admin only). The `authenticate` and `authorize` middleware protects both member registration routes. The other backend modules (items, lost items, found items, claims) are empty placeholders. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.
 
 ## Table of Contents
 
@@ -49,6 +49,7 @@
 - Centralized error-handling and 404 middleware
 - Modular, feature-based project structure, with schemas, types, and tests kept inside each module
 - Automated tests (Node's built-in test runner) for admin registration and login validation, and for the `safeParse` helper
+- Admin profile retrieval (`GET /api/v1/admin/me`), protected by `authenticate` and `authorize` (ADMIN only)
 
 **Scaffolded (not usable yet)**
 
@@ -470,6 +471,7 @@ All emails must use the `@plv.edu.ph` domain, for both registration and login.
 | `POST` | `/auth/login` | Log in as an admin and receive a token | Public | Available |
 | `POST` | `/member/students/register` | Register a student account | Bearer token, `ADMIN` role | Available |
 | `POST` | `/member/faculties/register` | Register a faculty account | Bearer token, `ADMIN` role | Available |
+| `GET` | `/admin/me` | Retrieve authenticated admin's profile | Bearer token, `ADMIN` role | Available |
 
 ### Register an Admin
 
@@ -722,7 +724,7 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 - [x] Admin registration
 - [x] Admin login and password verification
 - [x] JWT issuing
-- [ ] Admin profile endpoint (`/me`)
+- [x] Admin profile endpoint (`/me`)
 
 ### Authentication and Users
 
@@ -771,9 +773,9 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 
 ## Known Limitations
 
-- The project is under active development. Only admin registration, admin login, and admin-only student and faculty registration are live.
+- The project is under active development. Only admin registration, admin login, admin profile retrieval, and admin-only student and faculty registration are implemented.
 - Login works for admins only. Students and faculty cannot log in yet because their tables have no password column.
-- `authenticate` and `authorize` currently protect only the two member registration routes. Other routes will be protected as they are added.
+- `authenticate` and `authorize` currently protect only the admin profile and the two member registration routes. Other routes will be protected as they are added.
 - There are no refresh tokens, logout, or token revocation. A token stays valid until it expires (15 minutes by default).
 - `authenticate` does not re-check the database, so changes to a user's account or role do not affect an existing token until it expires.
 - Automated tests only cover admin input validation and `safeParse`. The student and faculty schemas, the services, repositories, login flow, and middleware have no tests yet.
