@@ -41,4 +41,10 @@ export const studentSchema = userSchema
   })
   .strict();
 
+export const loginStudent = z.object({
+  surname: userSchema.shape.surname,
+  idNumbers: studentSchema.shape.idNumbers,
+});
+
 export type StudentSchema = z.infer<typeof studentSchema>;
+export type LoginStudent = z.infer<typeof loginStudent>
