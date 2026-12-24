@@ -9,7 +9,7 @@
 **IntegrITy** is a Campus Lost & Found System developed for Pamantasan ng Lungsod ng Valenzuela (PLV). It aims to give students, faculty, and administrators one centralized place to report lost items, log found items, and manage item claims.
 
 > [!NOTE]
-> **Project status: under active development.** The database schema, backend skeleton, **admin authentication and authorization**, and **admin-managed student and faculty registration** are in place. Five API endpoints are working: admin registration, admin login and faculty login (shared `/auth/login` endpoint), admin profile (`/me`), student registration (admin only), and faculty registration (admin only). The `authenticate` and `authorize` middleware protects the admin profile route and both member registration routes. The other backend modules (items, lost items, found items, claims) are empty placeholders. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.6ee1f7b8a2809561ba0070536dadada1db75f03b
+> **Project status: under active development.** The database schema, backend skeleton, **admin, faculty, and student login**, **role-based authorization**, and **admin-managed student and faculty registration** are in place. Five API endpoints are working: admin registration, login (admin, faculty, and student through one `/auth/login` endpoint), admin profile (`/me`), student registration (admin only), and faculty registration (admin only). The `authenticate` and `authorize` middleware protects the admin profile route and both member registration routes. The other backend modules (items, lost items, found items, claims) are empty placeholders. This repository currently contains the backend only; a `frontend/` directory will be added when frontend development starts.
 
 ## Table of Contents
 
@@ -39,6 +39,8 @@
 - Admin registration restricted to pre-approved admin numbers
 - Admin login using email, admin number, and password
 - Passwordless faculty login using surname and faculty number (only admins have passwords)
+- Passwordless student login using surname and student number
+- Login responses include a `profile` object (department, plus staff type for faculty, or course and section for students)
 - Admin profile retrieval (`GET /api/v1/admin/me`), protected by `authenticate` and `authorize` (ADMIN only)
 - Admin-only student registration (`POST /api/v1/member/students/register`) and faculty registration (`POST /api/v1/member/faculties/register`), both protected by `authenticate` and `authorize`
 - Institutional email rule: registration and login emails must use the `@plv.edu.ph` domain, and admin numbers must follow the `ADMIN-NNNN` format
@@ -111,16 +113,22 @@ Only **admins** have passwords. Students and faculty log in without one, by desi
 | --- | --- | --- |
 | Admin | Email, admin number, password | Available |
 | Faculty | Surname, faculty number | Available |
-| Student | Surname, student number | Not yet available (schema only) |
+| Student | Surname, student number | Available |
 
-Both available logins use `POST /api/v1/auth/login`. The controller takes `idNumbers` or `facultyNumber` from the body: a value starting with `ADMIN` goes to admin login, and anything else goes to faculty login.
+All three logins use `POST /api/v1/auth/login`. The controller takes `idNumbers`, or `facultyNumber` if `idNumbers` is not sent, and picks the flow from its prefix:
+
+| Identifier | Flow |
+| --- | --- |
+| Starts with `ADMIN` | Admin login |
+| Starts with `FAC` | Faculty login |
+| Any other string | Student login |
 
 ### Admin Login Flow
 
 ```text
 POST /api/v1/auth/login
   → validate body (email, idNumbers, passwords)
-  → find the user by email + admin number (users JOIN admins)
+  → find the user by email + admin number (users JOIN admins, departments)
   → compare the password with the stored bcrypt hash
   → sign a JWT with { id, role }
   → return { token, admin }
@@ -136,11 +144,22 @@ POST /api/v1/auth/login
   → return { token, faculty }
 ```
 
+### Student Login Flow
+
+```text
+POST /api/v1/auth/login
+  → validate body (surname, idNumbers)
+  → find the user by student number + surname (users JOIN students, departments, courses, sections)
+  → sign a JWT with { id, role }
+  → return { token, student }
+```
+
 Design notes:
 
 - A failed admin login returns the same `401 INVALID_CREDENTIALS` response whether the email, admin number, or password is wrong.
 - If no matching admin is found, the service still runs `bcrypt.compare` against a dummy hash to keep the response time similar.
-- A failed faculty login returns `400 INVALID_CREDENTIALS`.
+- A failed faculty or student login also returns `401 INVALID_CREDENTIALS`, through the shared `validateCredentials` helper.
+- No route is open to the `FACULTY` or `STUDENT` roles yet, so their tokens get `403 FORBIDDEN` on the admin-only routes.
 - The token is signed with HS256. The payload contains `id` and `role`, and the subject (`sub`) is the user ID.
 - Tokens expire after the time set in `JWT_EXPIRES` (default `15mins`). There are no refresh tokens yet.
 
@@ -265,14 +284,6 @@ curl -X POST http://localhost:5000/api/v1/auth/login \
   -d '{"email":"juan.delacruz@plv.edu.ph","idNumbers":"ADMIN-0001","passwords":"StrongPass123"}'
 ```
 
-A faculty member can log in (after being registered below) without a password:
-
-```bash
-curl -X POST http://localhost:5000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"surname":"Lopez","facultyNumber":"FAC-0006"}'
-```
-
 Copy the `token` from the admin login response and use it to view your profile and to register a student and a faculty member:
 
 ```bash
@@ -288,6 +299,18 @@ curl -X POST http://localhost:5000/api/v1/member/faculties/register \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"firstName":"Maria","surname":"Lopez","facultyNumber":"FAC-0006","email":"maria.lopez@plv.edu.ph","department":"CEIT","staffType":"Academic"}'
+```
+
+Once registered, the faculty member and the student can log in without a password:
+
+```bash
+curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"surname":"Lopez","facultyNumber":"FAC-0006"}'
+
+curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"surname":"Luna","idNumbers":"26-0101"}'
 ```
 
 ## Environment Variables
@@ -414,10 +437,15 @@ PLV-Lost-and-Found/
 │   │   │   │   ├── admin.repository.ts
 │   │   │   │   ├── admin.routes.ts
 │   │   │   │   └── admin.service.ts
-│   │   │   ├── auth/                 # Admin and faculty login
+│   │   │   ├── auth/                 # Admin, faculty, and student login
 │   │   │   │   ├── types/
 │   │   │   │   │   ├── admin.type.ts
-│   │   │   │   │   └── roles.type.ts # userRoles and TokenPayload types
+│   │   │   │   │   ├── faculty.type.ts
+│   │   │   │   │   ├── roles.type.ts # userRoles and TokenPayload types
+│   │   │   │   │   └── student.types.ts
+│   │   │   │   ├── utils/
+│   │   │   │   │   └── validators/
+│   │   │   │   │       └── credentials.validator.ts # Throws INVALID_CREDENTIALS if no user was found
 │   │   │   │   ├── auth.controller.ts
 │   │   │   │   ├── auth.repository.ts
 │   │   │   │   ├── auth.routes.ts
@@ -428,8 +456,8 @@ PLV-Lost-and-Found/
 │   │   │   ├── lostItems/            # Placeholder (empty)
 │   │   │   └── users/                # Member management (student and faculty registration)
 │   │   │       ├── schemas/
-│   │   │       │   ├── faculty.schema.ts # Faculty registration schema
-│   │   │       │   ├── student.schema.ts # Student registration schema
+│   │   │       │   ├── faculty.schema.ts # Faculty registration and login schemas
+│   │   │       │   ├── student.schema.ts # Student registration and login schemas
 │   │   │       │   └── user.schema.ts    # Fields shared by students and faculty
 │   │   │       ├── tests/
 │   │   │       │   └── unit/
@@ -466,7 +494,7 @@ PLV-Lost-and-Found/
 | Location | Status |
 | --- | --- |
 | `modules/admin/` | Registration and profile (`/me`) implemented and routed; validation tests in `tests/` |
-| `modules/auth/` | Admin and faculty login implemented and routed |
+| `modules/auth/` | Admin, faculty, and student login implemented and routed; no tests yet |
 | `modules/users/` | Student and faculty registration implemented and routed (admin only); unit tests cover both schemas |
 | `modules/claims/`, `foundItems/`, `items/`, `lostItems/` | Empty placeholders |
 | `middlewares/` | All four in use: `authenticate` and `authorize` protect `/admin/me` and both member registration routes; the error handler and 404 handler are global |
@@ -535,12 +563,12 @@ Notes:
 
 Requests and responses use JSON. Successful responses are wrapped in `{ "data": ... }`. Request schemas are strict: a body with unknown fields is rejected with `400 VALIDATION_ERROR`.
 
-All emails must use the `@plv.edu.ph` domain, for registration and admin login. Faculty login does not use an email.
+All emails must use the `@plv.edu.ph` domain, for registration and admin login. Faculty and student login do not use an email.
 
 | Method | Endpoint | Description | Auth | Status |
 | --- | --- | --- | --- | --- |
 | `POST` | `/admin/register` | Register an admin account | Public | Available |
-| `POST` | `/auth/login` | Log in as an admin or faculty member and receive a token | Public | Available |
+| `POST` | `/auth/login` | Log in as an admin, faculty member, or student and receive a token | Public | Available |
 | `GET` | `/admin/me` | Retrieve the authenticated admin's profile | Bearer token, `ADMIN` role | Available |
 | `POST` | `/member/students/register` | Register a student account | Bearer token, `ADMIN` role | Available |
 | `POST` | `/member/faculties/register` | Register a faculty account | Bearer token, `ADMIN` role | Available |
@@ -583,13 +611,10 @@ Creates an admin account for a pre-approved admin number.
     "firstName": "Juan",
     "lastName": "Dela Cruz",
     "email": "juan.delacruz@plv.edu.ph",
-    "createAt": "2026-12-06 12:00:00"
+    "createdAt": "2026-12-06 12:00:00"
   }
 }
 ```
-
-> [!NOTE]
-> The admin responses name the timestamp `createAt`, while the student and faculty responses use `createdAt`.
 
 ### Log In as an Admin
 
@@ -621,11 +646,18 @@ Verifies an admin's credentials and returns a JWT access token.
     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "admin": {
       "id": 1,
-      "departmentId": 1,
+      "role": "ADMIN",
       "firstName": "Juan",
       "lastName": "Dela Cruz",
+      "idNumber": "ADMIN-0001",
       "email": "juan.delacruz@plv.edu.ph",
-      "role": "ADMIN"
+      "profile": {
+        "department": {
+          "departmentId": 1,
+          "departmentCode": "CEIT",
+          "deparmtentName": "College of Engineering and Information Technology"
+        }
+      }
     }
   }
 }
@@ -635,11 +667,11 @@ Verifies an admin's credentials and returns a JWT access token.
 | --- | --- |
 | `token` | JWT to send as `Authorization: Bearer <token>`. Expires after `JWT_EXPIRES` |
 | `admin.id` | The user's ID (`users.user_id`) |
-| `admin.departmentId` | The department ID (`users.department_id`) |
-| `admin.firstName` | First name |
-| `admin.lastName` | Last name |
-| `admin.email` | Email address |
-| `admin.role` | Always `ADMIN` for now |
+| `admin.idNumber` | The admin number |
+| `admin.profile.department` | The admin's department |
+
+> [!NOTE]
+> The admin response spells the department name key `deparmtentName`, while faculty and student responses use `departmentName`.
 
 ### Log In as Faculty
 
@@ -674,14 +706,78 @@ Unlike the other request schemas, this one is not strict: unknown fields are ign
       "role": "FACULTY",
       "firstName": "Maria",
       "lastName": "Lopez",
+      "idNumber": "FAC-0006",
       "email": "maria.lopez@plv.edu.ph",
-      "staffType": "Academic",
-      "departmentId": 1,
-      "departmentCode": "CEIT"
+      "profile": {
+        "staffType": "Academic",
+        "department": {
+          "departmentId": 1,
+          "departmentCode": "CEIT",
+          "departmentName": "College of Engineering and Information Technology"
+        }
+      }
     }
   }
 }
 ```
+
+### Log In as a Student
+
+`POST /api/v1/auth/login`
+
+Logs in a student without a password and returns a JWT access token.
+
+**Request body**
+
+```json
+{
+  "surname": "Luna",
+  "idNumbers": "26-0101"
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `surname` | String, trimmed, 2 to 20 characters; must match the account's last name |
+| `idNumbers` | The student number, in the `NN-NNNN` format |
+
+Like faculty login, unknown fields are ignored.
+
+**Success response: `200 OK`**
+
+```json
+{
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "student": {
+      "id": 21,
+      "role": "STUDENT",
+      "firstName": "Juan",
+      "lastName": "Luna",
+      "IdNumber": "26-0101",
+      "email": "juan.luna@plv.edu.ph",
+      "profile": {
+        "department": {
+          "departmentId": 1,
+          "departmentCode": "CEIT",
+          "departmentName": "College of Engineering and Information Technology"
+        },
+        "course": {
+          "courseId": 1,
+          "courseCode": "BSIT"
+        },
+        "section": {
+          "sectionId": 1,
+          "sectionName": "2-1"
+        }
+      }
+    }
+  }
+}
+```
+
+> [!NOTE]
+> The student response uses `IdNumber` (capital `I`), while admin and faculty responses use `idNumber`.
 
 ### Get Admin Profile
 
@@ -705,7 +801,7 @@ Authorization: Bearer <admin token>
     "firstName": "Juan",
     "lastName": "Dela Cruz",
     "email": "juan.delacruz@plv.edu.ph",
-    "createAt": "2026-12-06 12:00:00"
+    "createdAt": "2026-12-06 12:00:00"
   }
 }
 ```
@@ -716,7 +812,7 @@ Returns `404 ADMIN_NOT_FOUND` if the user ID in the token no longer exists in th
 
 `POST /api/v1/member/students/register`
 
-Creates a student account. Only a logged-in admin can call this endpoint. Students have no password. Student login is not available yet.
+Creates a student account. Only a logged-in admin can call this endpoint. Students have no password; they [log in](#log-in-as-a-student) with their surname and student number.
 
 **Headers**
 
@@ -839,9 +935,8 @@ All errors use this shape:
 | 400 | `INVALID_SECTION` | Student registration: the section does not exist for the selected course |
 | 400 | `INVALID JSON` | The request body is not valid JSON |
 | 401 | `INVALID_CREDENTIALS` | Admin login failed: the email, admin number, or password is wrong |
-| 400 | `INVALID_CREDENTIALS` | Faculty login failed: the surname or faculty number is wrong |
+| 401 | `INVALID_CREDENTIALS` | Faculty or student login failed: the surname or ID number is wrong |
 | 400 | `INVALID_ID` | Login: neither `idNumbers` nor `facultyNumber` was sent as a string |
-| 404 | `ADMIN_NOT_FOUND` | Admin profile: the account no longer exists |
 | 401 | `UNAUTHORIZED` | A protected route was called without a `Bearer` token in the `Authorization` header |
 | 401 | `INVALID_TOKEN` | The token is malformed, has a bad signature, or has an invalid payload |
 | 401 | `TOKEN_EXPIRED` | The token has expired |
@@ -878,7 +973,7 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 
 - [x] Student registration (admin only)
 - [x] Faculty registration (admin only)
-- [ ] Student login (passwordless)
+- [x] Student login (passwordless)
 - [x] Faculty login (passwordless)
 - [ ] User profile endpoints
 - [ ] Refresh tokens or session handling
@@ -922,9 +1017,8 @@ The `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, and `FORBIDDEN` errors com
 
 ## Known Limitations
 
-- The project is under active development. Only admin registration, admin and faculty login, admin profile retrieval, and admin-only student and faculty registration are implemented.
-- Student login is not implemented yet.
-- Faculty login relies only on a surname and a faculty number. Both can be guessed or known by other people, so anyone who has them can log in as that faculty member.
+- The project is under active development. Only admin registration, admin, faculty, and student login, admin profile retrieval, and admin-only student and faculty registration are implemented.
+- Faculty and student login are passwordless by design and rely only on a surname and an ID number, so anyone who knows both can log in as that person.
 - `authenticate` and `authorize` currently protect only the admin profile and the two member registration routes. Other routes will be protected as they are added.
 - There are no refresh tokens, logout, or token revocation. A token stays valid until it expires (15 minutes by default).
 - `authenticate` does not re-check the database, so changes to a user's account or role do not affect an existing token until it expires.

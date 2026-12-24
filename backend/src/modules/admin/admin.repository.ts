@@ -14,7 +14,7 @@ const toAdmin = (row: adminRow) => ({
   firstName: row.first_name,
   lastName: row.last_name,
   email: row.email,
-  createAt: row.created_at,
+  createdAt: row.created_at,
 });
 
 //Verify the admin id if exist
