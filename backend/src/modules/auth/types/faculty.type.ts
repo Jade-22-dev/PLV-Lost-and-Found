@@ -1,9 +1,15 @@
-import type { facultyRow } from "../../users/types/member.types.js";
-import { RowDataPacket } from "mysql2";
+import type { RowDataPacket } from "mysql2";
+import type { userRoles } from "./roles.type.js";
 
-export type facultyRowLogin = Omit<facultyRow, "created_at"> & RowDataPacket;
-
-export type loginFac = {
-  facultyNumber: string;
-  surname: string;
+export type facultyRowLogin = RowDataPacket & {
+  user_id: number;
+  user_role: userRoles;
+  first_name: string;
+  last_name: string;
+  email: string;
+  faculty_id: string;
+  staff_type: string;
+  department_id: number;
+  department_code: string;
+  department_name: string;
 };

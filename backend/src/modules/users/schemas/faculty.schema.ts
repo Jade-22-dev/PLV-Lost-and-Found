@@ -8,9 +8,9 @@ export const facultySchema = userSchema
   })
   .strict();
 
-export const facultyLogin = z.object({
+export const facultyLoginSchema = z.object({
   surname: userSchema.shape.surname,
   facultyNumber: facultySchema.shape.facultyNumber,
 });
 export type FacultySchema = z.infer<typeof facultySchema>;
-export type LoginFaculty = z.infer<typeof facultyLogin>
+export type LoginFaculty = z.infer<typeof facultyLoginSchema>
