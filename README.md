@@ -611,13 +611,10 @@ Creates an admin account for a pre-approved admin number.
     "firstName": "Juan",
     "lastName": "Dela Cruz",
     "email": "juan.delacruz@plv.edu.ph",
-    "createAt": "2026-12-06 12:00:00"
+    "createdAt": "2026-12-06 12:00:00"
   }
 }
 ```
-
-> [!NOTE]
-> The admin responses name the timestamp `createAt`, while the student and faculty responses use `createdAt`.
 
 ### Log In as an Admin
 
@@ -804,7 +801,7 @@ Authorization: Bearer <admin token>
     "firstName": "Juan",
     "lastName": "Dela Cruz",
     "email": "juan.delacruz@plv.edu.ph",
-    "createAt": "2026-12-06 12:00:00"
+    "createdAt": "2026-12-06 12:00:00"
   }
 }
 ```
