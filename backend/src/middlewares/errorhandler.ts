@@ -15,7 +15,7 @@ const errorHandler = (
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({
       error: {
-        code: "INVALID JSON",
+        code: "INVALID_JSON",
         message: "Request body is not valid JSON",
       },
     });
