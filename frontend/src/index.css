@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-inter: "Inter", sans-serif;
+  --color-integrity-blue: #17378a;
+  --color-integrity-blue-dark: #1a3979;
+  --color-integrity-blue-hover: #21498f;
+  --color-integrity-yellow: #ffc62f;
+}
+
+@layer utilities {
+  .flex-center {
+    @apply flex items-center justify-center;
+  }
+
+  .sidebar-icon-sm {
+    @apply h-3.5 w-3.5 shrink-0;
+  }
+
+  .sidebar-icon-xs {
+    @apply h-3 w-3 shrink-0;
+  }
+
+  .sidebar-icon-md {
+    @apply h-4 w-4 shrink-0;
+  }
+
+  .highlights-text {
+    @apply text-yellow-300
+  }
+
+  .error-text {
+    @apply text-red-600 text-sm
+  }
+  
+  .text-label{
+    @apply text-sm font-semibold
+  }
+}
+
+@layer components {
+  .sidebar-shell {
+    @apply flex h-screen w-[192px] shrink-0 flex-col overflow-hidden px-[14px] py-[18px] text-white;
+    background-color: var(--color-integrity-blue);
+  }
+
+  .sidebar-brand-mark {
+    @apply grid h-7.5 w-7.5 shrink-0 place-items-center rounded-md;
+    color: var(--color-integrity-blue);
+    background-color: var(--color-integrity-yellow);
+  }
+
+  .sidebar-nav-item {
+    @apply flex h-7.5 w-full items-center gap-2.5 rounded-md px-1.5 text-left text-[9px] font-semibold text-white;
+    transition-property: background-color;
+    transition-duration: 150ms;
+  }
+
+  .sidebar-nav-item:hover {
+    background-color: rgb(255 255 255 / 10%);
+  }
+
+  .sidebar-nav-item-active {
+    color: var(--color-integrity-blue);
+    background-color: var(--color-integrity-yellow);
+  }
+
+  .sidebar-profile-avatar {
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold;
+    color: var(--color-integrity-blue);
+    background-color: var(--color-integrity-yellow);
+  }
+
+  .sidebar-logout {
+    @apply flex h-6 w-full items-center justify-center gap-1.25 rounded-[5px] text-[8px] font-bold text-white;
+    background-color: var(--color-integrity-blue-dark);
+    transition-property: background-color;
+    transition-duration: 150ms;
+  }
+
+  .sidebar-logout:hover {
+    background-color: var(--color-integrity-blue-hover);
+  }
+}
