@@ -49,7 +49,7 @@ export const loginAdmin = async (data: loginAd) => {
         department: {
           departmentId: department_id,
           departmentCode: department_code,
-          deparmtentName: department_name,
+          departmentName: department_name,
         },
       },
     },
@@ -136,7 +136,7 @@ export const loginStudent = async ({ idNumbers, surname }: LoginStudent) => {
       role: user_role,
       firstName: first_name,
       lastName: last_name,
-      IdNumber: student_number,
+      idNumber: student_number,
       email: email,
       profile: {
         department: {
